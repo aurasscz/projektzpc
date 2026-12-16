@@ -63,7 +63,9 @@
 
   /* Nápověda k ovládání */
   const hint = document.querySelector('.map-section .hint');
-  if (hint) hint.append(' Kliknutím na mapu ji aktivujete, šipka dole ji zase opustí.');
+  if (hint) hint.append(matchMedia('(max-width: 760px)').matches
+    ? ' Dvojitým klepnutím na mapu ji můžete posouvat a přibližovat, šipka dole ji zase opustí.'
+    : ' Kliknutím na mapu ji aktivujete, šipka dole ji zase opustí.');
 })();
 
 /* ===== Část 2: procházení míst, sdílitelný odkaz, načítání ===== */
@@ -175,9 +177,21 @@
 
   /* Aktivace kliknutím / klepnutím (při tahu prstem za stránkou se click nevyvolá).
      Roleta a ovládací prvky mapu neaktivují. */
+  /* Na mobilu se mapa aktivuje dvojitým klepnutím (jedno klepnutí se snadno
+     stane omylem při posouvání stránky) */
+  const mobile = matchMedia('(max-width: 760px)');
+  let lastTap = null;
   wrap.addEventListener('click', e => {
-    if (e.target.closest('.swipe, .leaflet-control')) return;
-    set(true);
+    if (e.target.closest('.swipe, .leaflet-control, .tap-tip-close')) return;
+    if (!mobile.matches) { set(true); return; }
+    if (e.target.closest('.leaflet-marker-icon, .leaflet-popup')) return;
+    const now = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (lastTap && now.t - lastTap.t < 400 && Math.hypot(now.x - lastTap.x, now.y - lastTap.y) < 40) {
+      lastTap = null;
+      set(true);
+    } else {
+      lastTap = now;
+    }
   }, true);
 
   /* Východ: šipka (scroll na text řeší část 1) */
@@ -199,4 +213,36 @@
   document.addEventListener('click', e => {
     if (mobile.matches && e.target.closest('.place-chip')) window.scrollTo({ top: 0, behavior });
   });
+})();
+
+/* ===== Část 5: návod – mobil „dvakrát klepněte“, PC „klikněte“ ===== */
+(() => {
+  'use strict';
+  const wrap = document.querySelector('.map-wrap');
+  if (!wrap) return;
+  const mobile = matchMedia('(max-width: 760px)').matches;
+  const KEY = 'ricany-tap-tip';
+  try { if (localStorage.getItem(KEY)) return; } catch (_) { /* nic */ }
+
+  const tip = document.createElement('div');
+  tip.className = 'tap-tip';
+  tip.setAttribute('role', 'status');
+  tip.innerHTML =
+    '<span class="tap-tip-icon" aria-hidden="true"><span></span>' + (mobile ? '<span></span>' : '') + '</span>' +
+    '<span class="tap-tip-text"><strong>' + (mobile ? 'Dvakrát klepněte na mapu' : 'Klikněte na mapu') + '</strong>' +
+    'a pak ji můžete posouvat a přibližovat. Šipka dole ji zase opustí.</span>' +
+    '<button type="button" class="tap-tip-close" aria-label="Zavřít návod">✕</button>';
+  wrap.append(tip);
+
+  const hide = () => {
+    if (tip.classList.contains('is-gone')) return;
+    tip.classList.add('is-gone');
+    try { localStorage.setItem(KEY, '1'); } catch (_) { /* nic */ }
+    setTimeout(() => tip.remove(), 400);
+  };
+  tip.querySelector('.tap-tip-close').addEventListener('click', hide);
+  /* jakmile mapu aktivuje, návod už nepotřebuje */
+  new MutationObserver(() => {
+    if (document.body.classList.contains('map-active')) hide();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
