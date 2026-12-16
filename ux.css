@@ -148,3 +148,39 @@ body.map-active .map-wrap { box-shadow: inset 0 0 0 3px var(--accent-2); }
 @media (prefers-reduced-motion: reduce) {
   .place-marker span { transition: none; }
 }
+/* ===== Mobil: první obrazovka = jen mapa, ovládání a texty až po posunutí ===== */
+@media (max-width: 760px) {
+  :root {
+    --peek: 64px;                                             /* kolik hlavičky vykukuje dole */
+    --top-offset: calc(8px + env(safe-area-inset-top, 0px));  /* zoom a popisky až úplně nahoře */
+  }
+
+  /* hlavička (a za ní ovládání) začíná až pod mapou na celou obrazovku */
+  .page-header {
+    margin-top: calc(100vh - var(--peek) - env(safe-area-inset-bottom, 0px));
+    margin-top: calc(100svh - var(--peek) - env(safe-area-inset-bottom, 0px));
+    padding-top: 0;
+  }
+  /* vykukující hlavička = výzva k posunutí */
+  .page-header .wrap { position: relative; padding-top: 14px; }
+  .page-header .wrap::before {
+    content: ""; position: absolute; left: 50%; top: 5px;
+    width: 36px; height: 4px; margin-left: -18px; border-radius: 4px;
+    background: var(--muted); opacity: .5;
+  }
+
+  .map-section {
+    min-height: 0;
+    padding-bottom: 8px;
+  }
+  .map-section .hint { display: block; margin: 0; }
+
+  /* atribuce a měřítko u spodního okraje, nad vykukující hlavičkou */
+  .leaflet-bottom { bottom: calc(var(--peek) + env(safe-area-inset-bottom, 0px)); }
+
+  /* šipka pro opuštění aktivní mapy plave dole uprostřed */
+  .map-section .scroll-down {
+    position: fixed; left: 50%; margin: 0 0 0 -24px; z-index: 1300;
+    bottom: calc(var(--peek) + 28px + env(safe-area-inset-bottom, 0px));
+  }
+}

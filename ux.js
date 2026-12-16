@@ -8,6 +8,7 @@
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const behavior = reduce ? 'auto' : 'smooth';
+  const mobile = matchMedia('(max-width: 760px)');
 
   const make = (tag, cls, html) => {
     const e = document.createElement(tag);
@@ -48,7 +49,11 @@
     ticking = false;
     const max = document.documentElement.scrollHeight - innerHeight;
     bar.style.setProperty('--p', max > 0 ? Math.min(1, scrollY / max).toFixed(4) : 0);
-    document.body.classList.toggle('is-reading', scrollY > innerHeight * 0.35);
+    /* na mobilu se mapa ztlumí až u textů, ne už u ovládání */
+    const reading = mobile.matches
+      ? content.getBoundingClientRect().top < innerHeight * 0.5
+      : scrollY > innerHeight * 0.35;
+    document.body.classList.toggle('is-reading', reading);
   };
   addEventListener('scroll', () => {
     if (!ticking) { ticking = true; requestAnimationFrame(update); }
@@ -184,4 +189,14 @@
   addEventListener('scroll', () => {
     if (scrollY > innerHeight * 0.35) set(false);
   }, { passive: true });
+})();
+/* ===== Část 4: mobil – ovládání je pod mapou ===== */
+(() => {
+  'use strict';
+  const mobile = matchMedia('(max-width: 760px)');
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  /* Klepnutí na místo v seznamu: vyjet nahoru, ať je vidět mapa s bublinou */
+  document.addEventListener('click', e => {
+    if (mobile.matches && e.target.closest('.place-chip')) window.scrollTo({ top: 0, behavior });
+  });
 })();
